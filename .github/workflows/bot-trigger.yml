@@ -1,0 +1,33 @@
+name: AI Bot Trigger
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  trigger-bot:
+    runs-on: ubuntu-latest
+    
+    # 只在评论中包含@机器人时触发
+    if: contains(github.event.comment.body, '@ai-bot')
+    
+    steps:
+      - name: 调用Lambda函数
+        run: |
+          curl -X POST "${{ secrets.LAMBDA_FUNCTION_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "comment": {
+                "body": "${{ github.event.comment.body }}"
+              },
+              "issue": {
+                "number": ${{ github.event.issue.number }},
+                "comments_url": "${{ github.event.issue.comments_url }}"
+              },
+              "repository": {
+                "full_name": "${{ github.repository }}"
+              }
+            }'
+      
+      - name: 输出日志
+        run: echo "Bot触发成功 - Issue #${{ github.event.issue.number }}"
